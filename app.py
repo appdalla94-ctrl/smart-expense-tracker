@@ -1,4 +1,55 @@
 import streamlit as st
+import pandas as pd
+from io import BytesIO
+
+# ==========================================
+# إعدادات الصفحة وتنسيق الاتجاه من اليمين لليسار (RTL)
+# ==========================================
+st.set_page_config(page_title="متتبع المصاريف الذكي", page_icon="💰", layout="centered")
+
+st.markdown("""
+    <style>
+    .main {
+        direction: rtl;
+        text-align: right;
+    }
+    .centered-header {
+        text-align: center;
+        padding: 15px 10px;
+        background-color: #f8f9fa;
+        border-radius: 12px;
+        border-bottom: 4px solid #941A1E;
+        margin-bottom: 20px;
+    }
+    .centered-header h1 {
+        color: #941A1E;
+        margin-bottom: 8px;
+        font-size: 2.2rem;
+    }
+    .centered-header p {
+        color: #333333;
+        font-size: 1.1rem;
+        margin-bottom: 8px;
+    }
+    .credits {
+        color: #54565A;
+        font-weight: bold;
+        font-size: 0.95rem;
+        background-color: #ebebee;
+        display: inline-block;
+        padding: 5px 15px;
+        border-radius: 20px;
+    }
+    .stTextInput, .stNumberInput, .stSelectbox {
+        direction: rtl;
+        text-align: right;
+    }
+    </style>
+""", unsafe_allow_html=True)
+
+# ==========================================
+# الدوال البرمجية الأساسية (Functions)
+# ==========================================
 
 # 1. دالة لإضافة مصروف جديد (القوائم والقواميس ودوال النصوص)
 def add_expense(expenses_list, item_name, category, amount):
@@ -50,34 +101,66 @@ def check_budget_status(total_spent, monthly_budget):
         remaining = monthly_budget - total_spent
         return "success", f"✅ وضعك المالي ممتاز! المتبقي من ميزانيتك: {remaining:.2f} دينار."
 
-# ==========================================
-# واجهة تطبيق الويب (Streamlit Interface)
-# ==========================================
-st.set_page_config(page_title="متتبع المصاريف الذكي", page_icon="💰")
-st.title("💰 متتبع المصاريف الذكي")
-st.write("تطبيق عملي لمساعدة الأفراد والعائلات على تنظيم الميزانية الشهرية وتجنب الديون.")
+# 4. دالة لتحويل البيانات إلى ملف Excel جاهز للتحميل
+def convert_to_excel(expenses_list, user_name, monthly_budget, total_spent):
+    output = BytesIO()
+    df_expenses = pd.DataFrame(expenses_list)
+    
+    # إنشاء ورقة ملخص بيانات المستخدم
+    summary_data = {
+        "البند": ["اسم المستخدم", "الميزانية الشهرية (JOD)", "إجمالي المصاريف (JOD)", "المتبقي / العجز (JOD)"],
+        "القيمة": [
+            user_name if user_name.strip() else "غير محدد",
+            f"{monthly_budget:.2f}",
+            f"{total_spent:.2f}",
+            f"{(monthly_budget - total_spent):.2f}"
+        ]
+    }
+    df_summary = pd.DataFrame(summary_data)
 
-# تهيئة الذاكرة المؤقتة لحفظ المصاريف أثناء الجلسة
+    with pd.ExcelWriter(output, engine="openpyxl") as writer:
+        df_expenses.to_excel(writer, index=False, sheet_name="سجل المصاريف")
+        df_summary.to_excel(writer, index=False, sheet_name="ملخص الميزانية")
+    
+    return output.getvalue()
+
+# ==========================================
+# واجهة التطبيق (Streamlit Interface)
+# ==========================================
+
+# الترويسة في منتصف الصفحة
+st.markdown("""
+    <div class="centered-header">
+        <h1>💰 متتبع المصاريف الذكي</h1>
+        <p>تطبيق عملي لمساعدة الأفراد والعائلات على تنظيم الميزانية الشهرية وضبط النفقات وتجنب الديون</p>
+        <div class="credits">برمجة وتصميم: عبد الله خالد الشوابكة ومراد عقل</div>
+    </div>
+""", unsafe_allow_html=True)
+
+# تهيئة الذاكرة المؤقتة لحفظ المصاريف
 if "expenses" not in st.session_state:
     st.session_state.expenses = []
 
-# قسم تحديد الميزانية
-st.subheader("1. تحديد الميزانية الشهرية")
-monthly_budget = st.number_input("أدخل ميزانيتك الشهرية بالدينار الأردني (JOD):", min_value=0.0, step=10.0)
+# القسم الأول: بيانات المستخدم والميزانية
+st.subheader("1. البيانات الشخصية والميزانية الشهرية")
+u_col1, u_col2 = st.columns(2)
+with u_col1:
+    user_name = st.text_input("اسم المستخدم (صاحب الميزانية):", placeholder="أدخل اسمك هنا...")
+with u_col2:
+    monthly_budget = st.number_input("الميزانية الشهرية بالدينار الأردني (JOD):", min_value=0.0, step=10.0)
 
-# قسم إضافة مصروف جديد
+# القسم الثاني: إضافة مصروف جديد
 st.subheader("2. إضافة مصروف جديد")
 col1, col2, col3 = st.columns(3)
 with col1:
-    item_input = st.text_input("اسم المصروف (مثال: خبز، فاتورة)")
+    item_input = st.text_input("اسم المصروف:", placeholder="مثال: خبز، فاتورة كهرباء")
 with col2:
-    category_input = st.selectbox("الفئة", ["طعام وشراب", "فواتير وسكن", "مواصلات", "تعليم", "صحة", "أخرى"])
+    category_input = st.selectbox("الفئة:", ["طعام وشراب", "فواتير وسكن", "مواصلات", "تعليم", "صحة", "أخرى"])
 with col3:
-    amount_input = st.text_input("المبلغ (JOD)", value="0")
+    amount_input = st.text_input("المبلغ (JOD):", value="0")
 
 if st.button("➕ إضافة المصروف"):
     try:
-        # استخدام try/except للتحقق من أن المبلغ المدخل رقم صحيح
         amount_val = float(amount_input)
         if not item_input.strip():
             st.error("❌ خطأ: لا يمكن ترك اسم المصروف فارغاً!")
@@ -85,19 +168,19 @@ if st.button("➕ إضافة المصروف"):
             st.error("❌ خطأ: يجب أن يكون المبلغ أكبر من صفر!")
         else:
             st.session_state.expenses = add_expense(st.session_state.expenses, item_input, category_input, amount_val)
-            st.success(f"تمت إضافة '{item_input.strip().title()}' بنجاح!")
+            st.success(f"✅ تمت إضافة '{item_input.strip().title()}' بنجاح!")
     except ValueError:
         st.error("❌ خطأ: الرجاء إدخال أرقام صحيحة في خانة المبلغ (مثال: 5.5).")
 
-# قسم عرض النتائج والتقارير
+# القسم الثالث: التقرير المالي وحفظ ملف الإكسل
 st.divider()
-st.subheader("3. التقرير المالي وسجل المصاريف")
+display_name = user_name.strip() if user_name.strip() else "المستخدم"
+st.subheader(f"3. التقرير المالي الخاص بـ ({display_name})")
 
 if len(st.session_state.expenses) > 0:
     total, top_cat, top_amt = analyze_expenses(st.session_state.expenses)
     status_type, status_msg = check_budget_status(total, monthly_budget)
 
-    # عرض رسالة حالة الميزانية
     if status_type == "error":
         st.error(status_msg)
     elif status_type == "warning":
@@ -105,12 +188,30 @@ if len(st.session_state.expenses) > 0:
     else:
         st.success(status_msg)
 
-    # عرض الإحصائيات الرئيسية
     m1, m2 = st.columns(2)
     m1.metric("إجمالي المصاريف", f"{total:.2f} JOD")
     m2.metric("أعلى فئة إنفاقاً", f"{top_cat} ({top_amt:.2f} JOD)")
 
-    # عرض جدول المصاريف
     st.table(st.session_state.expenses)
+
+    # زر تحميل التقرير كملف Excel
+    excel_data = convert_to_excel(st.session_state.expenses, display_name, monthly_budget, total)
+    safe_file_name = f"تقرير_مصاريف_{display_name.replace(' ', '_')}.xlsx"
+    
+    st.download_button(
+        label="📥 حفظ التقرير كملف إكسل (Excel)",
+        data=excel_data,
+        file_name=safe_file_name,
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
 else:
-    st.info("ℹ️ لم تقم بإضافة أي مصاريف بعد. ابدأ بإضافة مصروف من الأعلى.")
+    st.info("ℹ️ لم تقم بإضافة أي مصاريف بعد. ابدأ بإدخال بياناتك وإضافة مصروف من الأعلى.")
+
+# تذييل الصفحة
+st.markdown("---")
+st.markdown(
+    "<div style='text-align: center; color: #54565A; font-size: 0.9rem;'>"
+    "جامعة الشرق الأوسط (MEU) | برمجة وتصميم: <b>عبد الله خالد الشوابكة ومراد عقل</b>"
+    "</div>",
+    unsafe_allow_html=True
+)
