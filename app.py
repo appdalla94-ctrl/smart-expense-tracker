@@ -3,23 +3,35 @@ import pandas as pd
 from io import BytesIO
 
 # ==========================================
-# إعدادات الصفحة وتنسيق الاتجاه من اليمين لليسار (RTL)
+# إعدادات الصفحة وتنسيق الاتجاه الكامل من اليمين لليسار (Full RTL)
 # ==========================================
 st.set_page_config(page_title="متتبع المصاريف الذكي", page_icon="💰", layout="centered")
 
 st.markdown("""
     <style>
-    .main {
-        direction: rtl;
-        text-align: right;
+    /* توجيه الصفحة بالكامل من اليمين إلى اليسار */
+    html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"], .main, .block-container {
+        direction: rtl !important;
+        text-align: right !important;
     }
+
+    /* توجيه العناوين والفقرات */
+    h1, h2, h3, h4, h5, h6, p, label, span, div {
+        direction: rtl !important;
+        text-align: right !important;
+    }
+
+    /* ترويسة الصفحة في المنتصف */
     .centered-header {
-        text-align: center;
-        padding: 15px 10px;
+        text-align: center !important;
+        padding: 18px 15px;
         background-color: #f8f9fa;
         border-radius: 12px;
         border-bottom: 4px solid #941A1E;
-        margin-bottom: 20px;
+        margin-bottom: 22px;
+    }
+    .centered-header h1, .centered-header p, .centered-header div {
+        text-align: center !important;
     }
     .centered-header h1 {
         color: #941A1E;
@@ -29,7 +41,7 @@ st.markdown("""
     .centered-header p {
         color: #333333;
         font-size: 1.1rem;
-        margin-bottom: 8px;
+        margin-bottom: 10px;
     }
     .credits {
         color: #54565A;
@@ -37,12 +49,32 @@ st.markdown("""
         font-size: 0.95rem;
         background-color: #ebebee;
         display: inline-block;
-        padding: 5px 15px;
+        padding: 6px 18px;
         border-radius: 20px;
     }
-    .stTextInput, .stNumberInput, .stSelectbox {
-        direction: rtl;
-        text-align: right;
+
+    /* توجيه حقول الإدخال والأرقام والقوائم المنسدلة */
+    input, textarea, select, [data-baseweb="input"], [data-baseweb="select"] {
+        direction: rtl !important;
+        text-align: right !important;
+    }
+
+    /* توجيه الجداول والرسائل التنبيهية */
+    table, th, td, [data-testid="stTable"], [data-testid="stAlert"], [data-testid="stMetric"] {
+        direction: rtl !important;
+        text-align: right !important;
+    }
+
+    /* محاذاة الأزرار لليمين */
+    .stButton, .stDownloadButton {
+        text-align: right !important;
+    }
+
+    /* تذييل الصفحة في المنتصف */
+    .footer-center, .footer-center b {
+        text-align: center !important;
+        color: #54565A;
+        font-size: 0.95rem;
     }
     </style>
 """, unsafe_allow_html=True)
@@ -106,7 +138,6 @@ def convert_to_excel(expenses_list, user_name, monthly_budget, total_spent):
     output = BytesIO()
     df_expenses = pd.DataFrame(expenses_list)
     
-    # إنشاء ورقة ملخص بيانات المستخدم
     summary_data = {
         "البند": ["اسم المستخدم", "الميزانية الشهرية (JOD)", "إجمالي المصاريف (JOD)", "المتبقي / العجز (JOD)"],
         "القيمة": [
@@ -210,7 +241,7 @@ else:
 # تذييل الصفحة
 st.markdown("---")
 st.markdown(
-    "<div style='text-align: center; color: #54565A; font-size: 0.9rem;'>"
+    "<div class='footer-center'>"
     "جامعة الشرق الأوسط (MEU) | برمجة وتصميم: <b>عبد الله خالد الشوابكة ومراد عقل</b>"
     "</div>",
     unsafe_allow_html=True
